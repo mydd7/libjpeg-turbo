@@ -760,6 +760,13 @@ jinit_c_master_control(j_compress_ptr cinfo, boolean transcode_only)
     for (ci = 0, compptr = cinfo->comp_info; ci < cinfo->num_components;
          ci++, compptr++)
       compptr->h_samp_factor = compptr->v_samp_factor = 1;
+    /* The above may have changed the number of components, so validate the
+     * scan script (if any) again against the final component count.  This
+     * catches scan scripts that reference components which no longer exist as
+     * well as scan scripts that no longer send all of the components.
+     */
+    if (cinfo->scan_info != NULL)
+      validate_script(cinfo);
   }
 #endif
 

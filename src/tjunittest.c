@@ -848,6 +848,9 @@ static void overflowTest(void)
   CHECKSIZE(tj3YUVPlaneSize());
   ulsize = tjPlaneSizeYUV(0, 65536, 0, 65536, TJSAMP_444);
   CHECKSIZEUL(tjPlaneSizeYUV());
+  size = tj3YUVPlaneSize(0, 16, INT_MIN, 16, TJSAMP_444);
+  if (size != 0 || !strstr(tj3GetErrorStr(NULL), "Invalid argument"))
+    THROW("tj3YUVPlaneSize() unexpected success")
   intsize = tj3YUVPlaneWidth(0, INT_MAX, TJSAMP_420);
   CHECKSIZEINT(tj3YUVPlaneWidth());
   intsize = tj3YUVPlaneHeight(0, INT_MAX, TJSAMP_420);
@@ -883,6 +886,7 @@ static void errorTest(void)
   unsigned char *jpegBuf = NULL, *tmpBuf = NULL;
   size_t jpegSize;
   tjhandle handle = NULL;
+  tjregion cropRegion;
 
   if ((rgbBuf = malloc(w * h * 4 * sampleSize)) == NULL)
     THROW("Memory allocation failure");
@@ -927,6 +931,19 @@ static void errorTest(void)
   } else {
     TRY_TJ(handle, tj3Decompress16(handle, jpegBuf, jpegSize,
                                    (unsigned short *)rgbBuf, 0, TJPF_RGBX));
+  }
+
+  if (!lossless && precision <= 12) {
+    /* Ensure that the cropping region dimensions are validated without
+       overflowing a signed int. */
+    cropRegion.x = 32;  cropRegion.y = 0;
+    cropRegion.w = INT_MAX;  cropRegion.h = 0;
+    TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
+    if (tj3SetCroppingRegion(handle, cropRegion) != -1 ||
+        strcmp(tj3GetErrorStr(handle),
+               "tj3SetCroppingRegion(): The cropping region exceeds the "
+               "scaled image dimensions"))
+      THROW("tj3SetCroppingRegion() succeeded unexpectedly")
   }
 
   /* Insert junk data after SOI marker */

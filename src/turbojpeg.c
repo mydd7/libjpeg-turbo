@@ -1139,6 +1139,8 @@ DLLEXPORT size_t tj3YUVPlaneSize(int componentID, int width, int stride,
   ph = tj3YUVPlaneHeight(componentID, height, subsamp);
   if (pw == 0 || ph == 0) return 0;
 
+  /* abs(INT_MIN) is undefined, and negating it would overflow */
+  if (stride == INT_MIN) THROWG("Invalid argument", 0);
   if (stride == 0) stride = pw;
   else stride = abs(stride);
 
@@ -2229,8 +2231,8 @@ DLLEXPORT int tj3SetCroppingRegion(tjhandle handle, tjregion croppingRegion)
   if (croppingRegion.h == 0)
     croppingRegion.h = scaledHeight - croppingRegion.y;
   if (croppingRegion.w <= 0 || croppingRegion.h <= 0 ||
-      croppingRegion.x + croppingRegion.w > scaledWidth ||
-      croppingRegion.y + croppingRegion.h > scaledHeight)
+      croppingRegion.w > scaledWidth - croppingRegion.x ||
+      croppingRegion.h > scaledHeight - croppingRegion.y)
     THROW("The cropping region exceeds the scaled image dimensions");
 
   this->croppingRegion = croppingRegion;
@@ -3015,8 +3017,8 @@ static int getTransformedSpecs(tjhandle handle, int *width, int *height,
                                          transform->r.w;
     croppedHeight = transform->r.h == 0 ? dstHeight - transform->r.y :
                                           transform->r.h;
-    if (transform->r.x + croppedWidth > dstWidth ||
-        transform->r.y + croppedHeight > dstHeight)
+    if (croppedWidth > dstWidth - transform->r.x ||
+        croppedHeight > dstHeight - transform->r.y)
       THROW("The cropping region exceeds the destination image dimensions");
     dstWidth = croppedWidth;  dstHeight = croppedHeight;
   }

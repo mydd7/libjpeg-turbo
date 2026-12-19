@@ -337,10 +337,9 @@ get_sos(j_decompress_ptr cinfo)
     INPUT_BYTE(cinfo, cc, return FALSE);
     INPUT_BYTE(cinfo, c, return FALSE);
 
-    for (ci = 0, compptr = cinfo->comp_info;
-         ci < cinfo->num_components && ci < MAX_COMPS_IN_SCAN;
+    for (ci = 0, compptr = cinfo->comp_info; ci < cinfo->num_components;
          ci++, compptr++) {
-      if (cc == compptr->component_id && !cinfo->cur_comp_info[ci])
+      if (cc == compptr->component_id)
         goto id_found;
     }
 

@@ -31,6 +31,13 @@
 #if !defined(__ARM_NEON__) && \
     (defined(HAVE_GETAUXVAL) || defined(HAVE_ELF_AUX_INFO))
 #include <sys/auxv.h>
+
+/* glibc and musl define HWCAP_ARM_NEON, whereas bionic (Android), the Linux
+ * kernel headers, and FreeBSD define HWCAP_NEON.
+ */
+#if !defined(HWCAP_NEON) && defined(HWCAP_ARM_NEON)
+#define HWCAP_NEON  HWCAP_ARM_NEON
+#endif
 #endif
 
 #if !defined(__ARM_NEON__) && !defined(HAVE_GETAUXVAL) && \
@@ -116,7 +123,7 @@ jpeg_simd_cpu_support(void)
   simd_support |= JSIMD_NEON;
 #elif defined(HAVE_GETAUXVAL)
   cpufeatures = getauxval(AT_HWCAP);
-  if (cpufeatures & HWCAP_ARM_NEON)
+  if (cpufeatures & HWCAP_NEON)
     simd_support |= JSIMD_NEON;
 #elif defined(__linux__) || defined(ANDROID) || defined(__ANDROID__)
   /* We still have a chance to use Neon regardless of globally used
